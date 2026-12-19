@@ -51,15 +51,16 @@ header,.tools,.printbar,.row{display:flex;align-items:center;gap:8px;flex-wrap:w
 .inn .replies{border-top:1px solid #736140;padding-top:12px;margin-top:10px}
 .inn .replies .gesture{color:#e2b681}
 .inn-reserve{display:none}
-.painting .inn-back{
- justify-self:end;align-self:end;width:auto;margin:10px 0 0;order:1;
+.inn .painting .inn-reserve:has(.inn-toggle){
+ display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+}
+.inn .painting .inn-reserve button{
+ width:auto;margin:0;
  padding:6px 17px;font:16px Georgia,serif;color:#f1cf9b;
  border:1px solid #845e3e;border-radius:5px;background:#29231f;
 }
 .painting .inn-back:hover{background:#453426}
 @media(min-width:851px){
- .painting .inn-back,.inn-back+.panel{grid-area:1/1}
- .painting .inn-back{transform:translateY(calc(100% + 10px));margin:0;z-index:1}
  .inn article{display:flex;flex-direction:column;max-height:100dvh;padding-block:16px}
  .inn.cape-memory{
   --chat-width:calc((min(45vw,820px) - 3vw - min(5vw,110px)) * 1.05);
@@ -262,6 +263,43 @@ dialog.trends{box-sizing:border-box;width:min(1140px,96vw);max-width:96vw;max-he
  #app>.trends-button+.inn article{padding-top:42px}
 }
 @media print{.trends-button,dialog.trends{display:none!important}}
+
+/* The author panel occupies the same track as the painting. */
+.painting:has(.inn-toggle){grid-template-columns:minmax(0,1fr)}
+.painting .panel[hidden],#inn-review[hidden]{display:none}
+#inn-review{width:100%;aspect-ratio:1.645;min-height:0;overflow:auto;container-type:inline-size;
+ background:radial-gradient(ellipse at 30% 20%,#21302c,#101716 74%);box-shadow:0 0 0 1px #845e3e,0 15px 65px #000b}
+.inn-forecast{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,1fr);align-items:center;
+ min-height:100%;padding:2.6cqw;gap:2.5cqw;font:clamp(13px,1.95cqw,20px)/1.35 Georgia,serif;color:#f4ead6}
+.inn-forecast section{min-width:0}
+.inn-graph{text-align:center;color:#8cd4bd}
+.inn-graph .radar{margin:1cqw auto;font:18px Georgia,serif}
+.inn-graph .radar tspan{font-size:16px}
+.inn-tabs{display:flex;justify-content:center;gap:5px}
+.inn .inn-tabs button{font:inherit;margin:0;width:auto;padding:.45em .72em}
+.inn .inn-tabs button[aria-pressed=true]:not(.gold):not(.plain),
+.inn .inn-reserve .inn-toggle[aria-expanded=true]:not(.gold):not(.plain){background:#294239;color:#b9efda;border-color:#629d87}
+.inn-season{padding-left:2.4cqw;border-left:1px solid #c7a67055}
+.inn-forecast .inn-season h2{color:#f3cf92;font:normal 1.38em/1.16 Georgia,serif;margin:.3em 0}
+.inn-season ul{list-style:none;padding:0;margin:.6em 0}
+.inn-season li{margin:.65em 0}
+.inn-season li>div:first-child{display:flex;justify-content:space-between;color:#efc187}
+.season-meter{height:4px;background:#ffffff16;margin-top:.32em}
+.season-meter i{display:block;height:100%;background:#84cbb4}
+.inn-forecast .inn-season small{color:#98d6c1;font-size:.95em}
+.inn .inn-forecast p{font:inherit;font-size:.94em;margin:.45em 0;color:#c1c9be}
+@container (max-width:570px){
+ .inn-forecast{grid-template-columns:1fr;padding:12px}
+ .inn-graph .radar{max-width:390px}
+ .inn-season{border:0;border-top:1px solid #c7a67055;padding:10px 0 0}
+ .inn-season ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+ .inn-season li{margin:0}
+}
+@media(max-width:850px){
+ .inn .painting .inn-reserve:has(.inn-toggle){margin-top:10px;height:auto}
+ .inn .painting .inn-reserve button{padding:7px 10px;font-size:15px}
+ #inn-review{max-height:48dvh;aspect-ratio:auto}
+}
 
 </style><body><main id="app"></main><script>const Rules = (() => {
   const abilities = {
@@ -1293,8 +1331,8 @@ const innIntent={
  'wis str':'Показать на дальний стол и предложить позвать.',
  'int cha':{intent:'Расспросить, как он высвободил руку.',quote:'Постой.'},
  'wis con':'Осторожно спросить, далеко ли его тащило по камням.',
- 'str dex':{intent:'Спросить про узду.',thought:'Я бы за узду ухватился. А достал бы?'},
- 'wis cha':{intent:'Подначить путника.',quote:'А ты для начала скажи спасибо.'},
+ 'str dex':{intent:'Спросить, мог ли путник дотянуться до узды.',thought:'Я бы за узду ухватился. А достал бы?'},
+ 'wis cha':{intent:'Подначить путника, чтобы сам подошёл.',quote:'А ты для начала скажи спасибо.'},
  'str int':'Посоветовать отвезти что-нибудь в порт по пути.',
  'dex con':'Указать на шов и посоветовать оплатить починку.'
 }
@@ -1340,7 +1378,7 @@ const commonTurns=[
    ['host',[{action:'Ты смотришь на лужу под его сапогами.'},'Ты сперва поужинай.']]],
   ['con str','Да отойди ты, я сам достану.',
    ['guest',{action:'Путник отступает на шаг.'}],
-   ['host',{action:'Ты выходишь из-за стойки, достаёшь из-под лавки ложку и, кряхтя, разгибаешься. Вернувшись за стойку, бросаешь ложку в лохань и даёшь путнику чистую.'}],
+   ['host',{action:'Ты выходишь из-за стойки, достаёшь из-под лавки ложку и, кряхтя, разгибаешься. Вернувшись за стойку, бросаешь ложку в лохань и кладёшь чистую рядом с миской.'}],
    ['guest','Спасибо, хозяин. А я уж думал, рука отогрелась.']],
   ['int wis','Это что у тебя с запястьем?',
    ['host',{action:'Ты кладёшь чистую ложку слева от миски.'}],
@@ -1355,7 +1393,8 @@ const commonTurns=[
    ['guest','Я ведь лица толком и не разглядел тогда.']],
   ['wis str','За дальним столом, у окна. Позвать?',
    ['host',{action:'Ты уже поднимаешь руку, чтобы махнуть.'}],
-   ['guest',['Нет-нет, погоди.',{action:'Путник вскидывает ладонь.'},'Дай хоть сообразить, что сказать.']]]
+   ['guest',['Нет-нет, погоди.',{action:'Путник вскидывает ладонь.'},'Дай хоть сообразить, что сказать.']],
+   ['host',{action:'Ты опускаешь руку.'}]]
  ],[
   ['int cha','Постой. Если повод натянут, как же ты руку высвободил?',
    ['host',{action:'Ты кладёшь тряпку на стойку и подаёшься вперёд.'}],
@@ -1372,9 +1411,9 @@ const commonTurns=[
    ['guest','На берегу, как видишь, не сумел.']],
   ['str int','Ты в порт едешь, а у нас туда посыльного днём с огнём не сыщешь. Спроси, не надо ли чего отвезти.',
    ['host',{action:'Ты указываешь на седельную сумку.'}],
-   ['guest',[{action:'Путник прикидывает на глаз ширину сумки.'},'А ведь верно. И в сумке место есть.']]],
+   ['guest',['А ведь верно.',{action:'Путник заглядывает в сумку.'},'Да у меня тут ещё полсумки свободно.']]],
   ['dex con','Видишь, шов разошёлся? Предложи за починку заплатить.',
-   ['host',{action:'Ты показываешь на прореху под заплатой.'}],
+   ['host',{action:'Ты указываешь на разошедшийся край заплаты.'}],
    ['guest','Это я с радостью. Лишь бы не обидеть.']]
  ]
 ]
@@ -1386,15 +1425,18 @@ const innLinks=[
   ['guest',[{action:'Путник бросает на тебя недовольный взгляд. Открывает было рот… Ложка выскальзывает из пальцев и падает под лавку.'},{action:'Он привстаёт и наклоняется за ней. Пальцы правой руки дважды соскальзывают с ручки ложки. Путник морщится и задирает рукав. На правом запястье багровеет узкая полоса.'},'Срезал, называется…']]
  ],[
   ['guest',{action:'Путник снова садится, берёт ложку левой рукой и возвращается к похлёбке.'}],
-  ['scene','У печки спорят, считать ли бросок. Он оборачивается на крики. Один из игроков снимает с крюка у стойки свою куртку. Под ней висит тёмный плащ.'],
+  ['scene','У печки спорят, считать ли бросок.'],
+  ['guest',{action:'Он оборачивается на крики.'}],
+  ['scene','Один из игроков снимает с крюка у стойки свою куртку. Под ней висит тёмный плащ.'],
   ['guest',['Постой-ка…',{action:'Он присматривается к плащу.'},'Белая заплата на плече… И с краю три чёрных стежка. Хозяин, чей это плащ?']]
  ],[
   ['host',{action:'Ты берёшь тряпку и начинаешь вытирать стойку.'}],
-  ['guest',[{action:'Он всё смотрит в сторону окна.'},'Так вот кому я жизнью обязан.']],
+  ['guest',[{action:'Путник не сводит глаз с дальнего стола.'},'Так вот кому я жизнью обязан.']],
   ['host',[{action:'Ты замираешь с мокрой тряпкой в руке.'},'Это когда же ты задолжать успел?']],
   ['guest',['Я сегодня один ехал. Кобыла у меня этот брод с закрытыми глазами пройдёт. Сколько раз мы с ней…',{action:'Он трёт запястье.'},'В общем, на середине она оступилась. Я из седла и вылетел. Повод вокруг руки захлестнулся. Кобыла к берегу рванула, а меня за собой по камням.']]
  ],[
-  ['guest',['И тут над самым ухом как крикнут: „Не дёргайся!“ Гляжу, кобылу уже держат под уздцы. Повод провис, я руку из петли выдернул. Кобыла сама на берег выбралась. А я встать не могу.',{action:'Путник пробует сжать пальцы в кулак. Рука дрожит. Он убирает её под стойку.'},'Тут меня подхватили под мышки, а я носом прямо в эту белую заплату. Пока на берег выбирались, я все три стежка разглядел.']],
+  ['guest',['И тут над самым ухом как крикнут: „Не дёргайся!“ Гляжу, кобылу уже держат под уздцы. Повод провис, я руку из петли выдернул.',{action:'Путник пробует сжать пальцы в кулак. Рука дрожит. Он убирает её под стойку.'}]],
+  ['guest',['Кобылу отпустили, она на берег выбралась. А я встать не могу. Тут меня подхватили под мышки, а я носом прямо в эту белую заплату. Пока на берег выбирались, я все три стежка разглядел.']],
   ['host','А на берегу-то вы хоть словом перемолвились?'],
   ['guest',['Да я на берегу первым делом к сумке кинулся.',{action:'Он нащупывает сумку носком сапога и опускает глаза.'},'К сумке, понимаешь? Меня из воды только что вытащили, а я…']],
   ['guest',['Я ж обещал к утру письмо в порт доставить. А с сумки ручьём течёт. Заглянул внутрь, а письмо сухое. Я от радости аж засмеялся. Поворачиваюсь… А на дороге уже никого.']],
@@ -1448,9 +1490,9 @@ const meetingEcho={
  sailor:['Так ты с ужином прямо на шхуну?','А что, на вахте есть не хочется?'],
  artisan:['На два пальца? И как же ты её приладил?','Как, как… За другой пошёл.'],
  merchant:['Двенадцать вместо одной?!','А я, дурень, уже за кошельком полез.'],
- guard:['И часто тебе из караула вещи приносят?','Второй раз я его там же забыл. На лица вот память у меня хорошая.'],
+ guard:['И часто тебе из караула вещи приносят?','Да всё один и тот же фонарь. Мне уж на нём имя вырезали.'],
  noble:['Ну и как тебе в родне у барона?','Да я и до обеда в ней не пробыл.'],
- scribe:['До вечера из-за одной даты?','Вот и я тогда так сказал.'],
+ scribe:['До вечера из-за одной даты?','А я им с порога объявил, что на минутку.'],
  sage:['И ты признал, что ошибся?','Ещё чего. Говорю, птицу скверно вырезали.'],
  acolyte:['Погоди, так кто с днём напутал?','Вот с этого всё и началось.'],
  farmer:['Муку хоть спасли?','Муку всю. А сапог мой, поди, до сих пор в той колее.'],
@@ -1468,10 +1510,10 @@ function innStoryStart(id,n){
   ['host',withThought(meetingIntent[id],id==='charlatan'?[{action:'Ты усмехаешься.'},firstMeeting[id]]:[firstMeeting[id]])],
   ['guest',question],
   ['host',answer],
-  ['scene','Путник отодвигает пустую миску. Ты уже берёшься за неё, но тут же отпускаешь.'],
-  ['host',[id==='acolyte'?'Слушай, что дальше было. Коротенько.':'А вот я тебе один случай расскажу. Коротенько.',{action:'Ты вытаскиваешь из-под стойки табурет, усаживаешься и со вздохом распрямляешь спину.'}]],
+  ['guest',{action:'Путник отодвигает пустую миску и поворачивается к окну.'}],
+  ['host',[{action:'Ты берёшь миску и задерживаешься у стойки.'},id==='acolyte'?'Погоди, я ж тебе так и не сказал, что у ворот вышло. Коротенько.':'Погоди. Вот ещё один случай расскажу. Коротенько.',{action:'Ты ставишь миску в лохань и вытаскиваешь из-под стойки табурет.'}]],
   ['guest',[{action:'Путник провожает табурет взглядом.'},'Тогда ты мне хлеба отрежь.']],
-  ['host',[{action:'Ты отрезаешь толстый ломоть и кладёшь рядом с миской. '+seasonHandoff[n]},seasonFrame[n][2]]]
+  ['host',[{action:'Ты отрезаешь толстый ломоть, подаёшь путнику и со вздохом усаживаешься. '+seasonHandoff[n]},seasonFrame[n][2]]]
  ]
 }
 const seasonFrame=[
@@ -1663,6 +1705,61 @@ const followups=[
  ]]
 
 
+</script><script>// Local author view. Count the actual three slots for every possible continuation.
+function innReviewData(s){
+ const route=s.bar||[]
+ const scores=commonScores(route)
+ const options=[]
+ function visit(prefix){
+  if(prefix.length===commonTurns.length)options.push(...commonCandidates(prefix))
+  else commonTurns[prefix.length].forEach((_,i)=>visit(prefix.concat(i)))
+ }
+ if(s.origin)options.push(s.origin)
+ else if(s.candidates?.length)options.push(...s.candidates)
+ else if(route.length)visit(route)
+ const seasons=tales.map(({title,season,bg})=>({
+  title,season,count:options.filter(id=>bg.includes(id)).length
+ }))
+ const stats=Object.entries(Rules.abilities).map(([id,name])=>({name,count:scores[id]}))
+ const skills=Object.keys(Rules.skills).map(name=>({
+  name,count:options.filter(id=>Rules.backgrounds[id].skills.includes(name)).length
+ }))
+ return {stats,skills,seasons,total:options.length,step:route.length}
+}
+let innReviewMode=''
+function innReviewMarkup(s,mode){
+ const {stats,skills,seasons,total,step}=innReviewData(s)
+ const isSkill=mode==='skills'
+ const heading=s.origin?'Выбранная история':step===5?'Три воспоминания':step?'Возможные истории':'Первый выбор впереди'
+ const stages=seasons.map(({title,season,count},i)=>{
+  const percent=total?count*100/total:0
+  const label=!total?'—':step===5?count:Math.round(percent)+'%'
+  const names=(s.origin?[s.origin]:s.candidates||[]).filter(id=>tales[i].bg.includes(id))
+  return '<li><div><b>'+season+'</b><span>'+label+'</span></div>'+title+
+   '<div class="season-meter"><i style="width:'+percent+'%"></i></div>'+
+   (names.length?'<small>'+names.map(id=>Rules.backgrounds[id].name).join(' · ')+'</small>':'')+'</li>'
+ }).join('')
+ const chart=isSkill?radar(skills,Math.max(1,...skills.map(x=>x.count)),'Навыки возможных предысторий'):radar(stats,5,'Баллы склонности')
+ const tabs=[['stats','Характеристики'],['skills','Навыки']].map(([id,label])=>
+  '<button type="button" data-action="innPlot:'+id+'" aria-pressed="'+(mode===id)+'">'+label+'</button>').join('')
+ const note=!total?'Выбери ответ в разговоре, чтобы увидеть распределение.':
+  isSkill?s.origin?'Два навыка выбранной предыстории.':'Число вариантов с этим навыком из '+total+'. Это возможные владения, а не опыт.':
+  'За каждый ответ по баллу двум характеристикам. Предел по каждой оси — 5.'
+ const caption=!total?'Пока нет ответов.':step<5?'Доля мест в тройках по всем продолжениям. Всего мест — '+total+'.':s.origin?'Выбор закреплён.':'Число воспоминаний по сезонам.'
+ return '<div class="inn-forecast"><section class="inn-graph"><div class="inn-tabs">'+tabs+'</div>'+chart+
+  '<p>'+note+'</p></section><section class="inn-season"><small>Ответы · '+step+' / 5</small><h2>'+heading+
+  '</h2><ul>'+stages+'</ul><p>'+caption+'</p></section></div>'
+}
+function setInnReview(mode){
+ const panel=app.querySelector('#inn-review'),toggle=app.querySelector('[data-action="innPlot:toggle"]')
+ if(!panel||!toggle)return
+ innReviewMode=mode
+ panel.previousElementSibling.hidden=Boolean(mode)
+ panel.hidden=!mode
+ panel.innerHTML=mode?innReviewMarkup(state,mode):''
+ toggle.textContent=mode?'К иллюстрации':'Направление сюжета'
+ toggle.setAttribute('aria-expanded',String(Boolean(mode)))
+}
 </script><script>const attribution = 'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" target="_blank" rel="noopener">dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">creativecommons.org/licenses/by/4.0/legalcode</a>.';
 'use strict'
 const app=document.getElementById('app'),key='tales.cape.review.1'
@@ -2170,7 +2267,7 @@ function enterWorld(){
  init()
 }
 // Local dialogue review. Disable before release.
-const reviewInn=false
+const reviewInn=true
 function canUndoInn(s){
  return reviewInn&&s.stage==='inn'&&s.innVersion===4&&s.bar?.length>0
 }
@@ -2197,8 +2294,11 @@ function innPage(){
     :inn[step].map(([move,line],i)=>btn('serve:'+step+':'+i,'<span class="gesture">'+escapeHtml(move)+'</span>«'+escapeHtml(line)+'»')).join(''))+'</div>'
   
  }
- const back=canUndoInn(s)?btn('undoInn','Назад','inn-back'):''
- app.innerHTML='<div class="inn"><div class="painting">'+back+'<div class="panel" role="img" aria-label="Путник и тавернщик у стойки. За окном идёт дождь."></div><div class="inn-reserve"></div></div><article>'+body+(failSave?p('Браузер не сохранил игру.'):'')+'</article></div>'
+ const review=reviewInn&&s.stage==='inn'&&s.innVersion===4
+ const controls=review?'<button type="button" class="inn-toggle" data-action="innPlot:toggle" aria-expanded="false" aria-controls="inn-review">Направление сюжета</button>'+(canUndoInn(s)?btn('undoInn','Назад','inn-back'):''):''
+ const forecast=review?'<div id="inn-review" hidden></div>':''
+ app.innerHTML='<div class="inn"><div class="painting"><div class="panel" role="img" aria-label="Путник и тавернщик у стойки. За окном идёт дождь."></div>'+forecast+'<div class="inn-reserve">'+controls+'</div></div><article>'+body+(failSave?p('Браузер не сохранил игру.'):'')+'</article></div>'
+ if(review&&typeof innReviewMode!=='undefined'&&innReviewMode)setInnReview(innReviewMode)
  window.scrollTo(0,0)
  playDialogue('.inn article > .dialogue',s.pending==='prologue'&&s.innVersion<3?enterWorld:null)
 }
@@ -2544,6 +2644,13 @@ window.addEventListener('pagehide',timerStop)
 function act(id){
  let s=state,[a,b]=id.split(':'),i=+b,f=s.flags
  if(busy)return
+ if(a==='innPlot'&&reviewInn&&s.stage==='inn'&&s.innVersion===4){
+  if(!['toggle','stats','skills'].includes(b))return
+  const next=b==='toggle'?(innReviewMode?'':'stats'):b
+  setInnReview(next)
+  if(b!=='toggle')app.querySelector('#inn-review [aria-pressed="true"]')?.focus({preventScroll:true})
+  return
+ }
  if(a==='trends')return s.stage==='sheet'?showTrends():undefined
  if(deadline&&a!=='save'){timerStop();s.pending='warning';modal='';if(['grid','plus','minus','center'].includes(a))return openPanel('warning')}
  if(a==='reset'){
@@ -2555,7 +2662,7 @@ function act(id){
  case 'new':
   if(hasProgress()&&!confirm('Заменить это прохождение новой историей?'))return
   return act('yes')
- case 'yes':state=cleanState();modal='';return init()
+ case 'yes':if(reviewInn&&typeof innReviewMode!=='undefined')innReviewMode='';state=cleanState();modal='';return init()
  case 'welcome':{
   const pick=Number(id.split(':')[2])
   if(s.stage!=='inn'||s.innVersion!==3||s.welcome?.length!==i||!welcomeScenes[i]?.[pick])return
@@ -2866,8 +2973,9 @@ function radar(rows,max,caption){
  }
  const shape=radius=>rows.map((row,i)=>point(i,radius(row)).join(',')).join(' ')
  let grid='',dots='',labels=''
- for(let n=1;n<=Math.min(max,4);n++){
-  grid+='<polygon points="'+shape(()=>128*n/Math.min(max,4))+'"/>'
+ const rings=rows.length===6?max:Math.min(max,4)
+ for(let n=1;n<=rings;n++){
+  grid+='<polygon points="'+shape(()=>128*n/rings)+'"/>'
  }
  rows.forEach(({name,count,chosen},i)=>{
   const [x,y]=point(i,128),[cx,cy]=point(i,128*count/max)
@@ -2875,7 +2983,7 @@ function radar(rows,max,caption){
   if(rows.length===18){
    const slot=Math.min(i,18-i)
    ty=[32,32,68,104,149,201,246,286,325,325][slot]
-   if(slot===1||slot===8)tx=270+Math.sign(tx-270)*62
+   if(slot===1||slot===8)tx=270+Math.sign(tx-270)*74
    if(slot===6)tx=270+Math.sign(tx-270)*119
   }
   const anchor=tx===270?'middle':tx>270?'start':'end'
